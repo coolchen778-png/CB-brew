@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Coffee Vibe">
+    <title>Coffee Vibe - 咖啡风味记录</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f4eee5;
+            --bg-soft: #fff9f0;
+            --surface: #fffdf8;
+            --surface-strong: #ffffff;
+            --ink: #211c17;
+            --muted: #7d7168;
+            --quiet: #a69b91;
+            --line: #eadfce;
+            --coffee: #8b5a3c;
+            --coffee-dark: #3a2720;
+            --sage: #667a61;
+            --clay: #c76d52;
+            --gold: #d7a647;
+            --shadow: 0 18px 50px rgba(52, 36, 24, 0.12);
+            --radius: 8px;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            min-height: 100%;
+            background: var(--bg);
+        }
+
+        body {
+            min-height: 100dvh;
+            margin: 0;
+            color: var(--ink);
+            background:
+                linear-gradient(115deg, rgba(255, 249, 240, 0.92) 0 34%, rgba(232, 219, 201, 0.62) 34% 64%, rgba(232, 238, 224, 0.72) 64% 100%),
+                var(--bg);
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
+        }
+
+        button,
+        input,
+        select,
+        textarea {
+            font: inherit;
+        }
+
+        button {
+            border: 0;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: #fbf7ef;
+            color: var(--ink);
+            outline: none;
+            transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+        }
+
+        input,
+        select {
+            min-height: 46px;
+            padding: 0 12px;
+        }
+
+        textarea {
+            min-height: 120px;
+            padding: 12px;
+            line-height: 1.65;
+            resize: vertical;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            background: #fffdf8;
+            border-color: rgba(139, 90, 60, 0.64);
+            box-shadow: 0 0 0 4px rgba(139, 90, 60, 0.12);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        ::selection {
+            background: rgba(215, 166, 71, 0.35);
+        }
+
+        .app-shell {
+            width: min(1120px, 100%);
+            min-height: 100dvh;
+            margin: 0 auto;
+            padding: 16px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+        }
+
+        .side-rail {
+            display: none;
+        }
+
+        .workspace {
+            position: relative;
+            min-height: calc(100dvh - 32px);
+            overflow: hidden;
+            background: rgba(255, 253, 248, 0.86);
+            border: 1px solid rgba(234, 223, 206, 0.82);
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(20px);
+        }
+
+        .scroll-pane {
+            height: calc(100dvh - 32px);
+            overflow: auto;
+            padding: 18px 16px 104px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(139, 90, 60, 0.32) transparent;
+        }
+
+        .scroll-pane::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .scroll-pane::-webkit-scrollbar-thumb {
+            background: rgba(139, 90, 60, 0.26);
+            border-radius: 999px;
+        }
+
+        .view-enter {
+            animation: fadeUp 360ms cubic-bezier(.22, .8, .34, 1) both;
+        }
+
+        .topbar,
+        .row,
+        .split,
+        .list-title,
+        .metric-grid,
+        .stage-row,
+        .nav-row,
+        .form-actions {
+            display: flex;
+            align-items: center;
+        }
+
+        .topbar {
+            justify-content: space-between;
+            gap: 12px;
+            margin: 4px 0 16px;
+        }
+
+        .topbar h1,
+        .detail-title h1 {
+            margin: 0;
+            letter-spacing: 0;
+            font-size: clamp(28px, 7vw, 40px);
+            line-height: 1.05;
+        }
+
+        .kicker {
+            margin: 0 0 6px;
+            color: var(--coffee);
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .quiet {
+            color: var(--quiet);
+        }
+
+        .surface {
+            border: 1px solid rgba(234, 223, 206, 0.88);
+            border-radius: var(--radius);
+            background: rgba(255, 253, 248, 0.9);
+            box-shadow: 0 10px 28px rgba(58, 39, 32, 0.07);
+        }
+
+        .panel {
+            padding: 16px;
+        }
+
+        .hero-panel {
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 116px;
+            gap: 14px;
+            padding: 18px;
+            overflow: hidden;
+            color: #fffdf8;
+            background:
+                linear-gradient(145deg, rgba(58, 39, 32, 0.96), rgba(103, 77, 54, 0.94) 50%, rgba(102, 122, 97, 0.94));
+        }
+
+        .hero-panel h2 {
+            margin: 0;
+            font-size: 25px;
+            line-height: 1.08;
+            letter-spacing: 0;
+        }
+
+        .hero-panel p {
+            margin: 8px 0 0;
+            max-width: 30rem;
+            color: rgba(255, 253, 248, 0.78);
+            line-height: 1.6;
+            font-size: 13px;
+        }
+
+        .hero-stats {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+        }
+
+        .stat-chip {
+            min-width: 82px;
+            padding: 8px 10px;
+            border: 1px solid rgba(255, 253, 248, 0.18);
+            border-radius: var(--radius);
+            background: rgba(255, 253, 248, 0.09);
+        }
+
+        .stat-chip strong {
+            display: block;
+            font-size: 20px;
+            line-height: 1;
+        }
+
+        .stat-chip span {
+            display: block;
+            margin-top: 5px;
+            color: rgba(255, 253, 248, 0.68);
+            font-size: 11px;
+        }
+
+        .brew-visual {
+            position: relative;
+            align-self: stretch;
+            min-height: 146px;
+            display: grid;
+            place-items: center;
+        }
+
+        .brew-visual svg {
+            width: 104px;
+            height: 132px;
+            overflow: visible;
+        }
+
+        .steam-line {
+            animation: steam 2.8s ease-in-out infinite;
+            transform-origin: center;
+        }
+
+        .steam-line:nth-child(2) {
+            animation-delay: .35s;
+        }
+
+        .steam-line:nth-child(3) {
+            animation-delay: .7s;
+        }
+
+        .btn,
+        .icon-btn,
+        .tab-btn,
+        .chip-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 160ms ease, background 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+        }
+
+        .btn:active,
+        .icon-btn:active,
+        .tab-btn:active,
+        .chip-btn:active,
+        .interactive:active {
+            transform: scale(0.98);
+        }
+
+        .btn {
+            min-height: 46px;
+            padding: 0 16px;
+            border-radius: var(--radius);
+            font-weight: 800;
+        }
+
+        .btn-primary {
+            color: #fffdf8;
+            background: var(--coffee-dark);
+            box-shadow: 0 12px 28px rgba(58, 39, 32, 0.18);
+        }
+
+        .btn-primary:hover {
+            background: #271a15;
+        }
+
+        .btn-secondary {
+            color: var(--coffee-dark);
+            background: #efe5d5;
+        }
+
+        .btn-sage {
+            color: #fffdf8;
+            background: var(--sage);
+        }
+
+        .btn-danger {
+            color: #8d2f24;
+            background: #f7e0d7;
+        }
+
+        .icon-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: var(--radius);
+            color: var(--coffee-dark);
+            background: #efe5d5;
+        }
+
+        .icon-btn:hover,
+        .chip-btn:hover,
+        .interactive:hover {
+            transform: translateY(-1px);
+        }
+
+        .icon-btn svg,
+        .tab-btn svg,
+        .btn svg,
+        .chip-btn svg,
+        .list-action svg {
+            width: 20px;
+            height: 20px;
+            flex: 0 0 auto;
+        }
+
+        .field-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .field {
+            display: grid;
+            gap: 7px;
+        }
+
+        .field label,
+        .section-label {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .field-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .card-list {
+            display: grid;
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .interactive {
+            position: relative;
+            width: 100%;
+            text-align: left;
+            color: inherit;
+            background: rgba(255, 253, 248, 0.88);
+        }
+
+        .brew-card,
+        .bean-card {
+            display: grid;
+            gap: 12px;
+            padding: 15px;
+        }
+
+        .bean-card {
+            grid-template-columns: 8px minmax(0, 1fr) auto;
+        }
+
+        .bean-mark {
+            width: 8px;
+            min-height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(var(--gold), var(--clay));
+        }
+
+        .card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .card-title {
+            margin: 0;
+            font-size: 18px;
+            line-height: 1.2;
+            letter-spacing: 0;
+        }
+
+        .card-meta {
+            margin: 5px 0 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .note-preview {
+            margin: 0;
+            display: -webkit-box;
+            overflow: hidden;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.55;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+        }
+
+        .ratio-badge,
+        .tag {
+            display: inline-flex;
+            align-items: center;
+            width: fit-content;
+            border-radius: var(--radius);
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .ratio-badge {
+            padding: 7px 9px;
+            color: var(--coffee);
+            background: #f2e4d2;
+            font-size: 13px;
+        }
+
+        .tag {
+            padding: 6px 8px;
+            color: #46573f;
+            background: #e8efe1;
+            font-size: 12px;
+        }
+
+        .list-action {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius);
+            color: #b05b4a;
+            background: transparent;
+        }
+
+        .list-action:hover {
+            background: #f7e0d7;
+        }
+
+        .empty-state {
+            display: grid;
+            gap: 14px;
+            justify-items: center;
+            text-align: center;
+            padding: 48px 18px;
+            color: var(--muted);
+        }
+
+        .empty-mark {
+            width: 64px;
+            height: 64px;
+            display: grid;
+            place-items: center;
+            border-radius: var(--radius);
+            color: var(--coffee);
+            background: #efe5d5;
+        }
+
+        .empty-mark svg {
+            width: 30px;
+            height: 30px;
+        }
+
+        .upload-zone {
+            width: 100%;
+            min-height: 144px;
+            display: grid;
+            justify-items: center;
+            align-content: center;
+            gap: 10px;
+            border: 1.5px dashed rgba(139, 90, 60, 0.38);
+            border-radius: var(--radius);
+            color: var(--coffee);
+            background: linear-gradient(135deg, rgba(242, 228, 210, 0.72), rgba(232, 239, 225, 0.72));
+        }
+
+        .upload-zone strong {
+            font-size: 15px;
+        }
+
+        .upload-zone span {
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .ratio-panel {
+            display: grid;
+            gap: 14px;
+        }
+
+        .ratio-number {
+            display: flex;
+            align-items: baseline;
+            justify-content: center;
+            gap: 8px;
+            padding: 18px 8px;
+            color: var(--coffee-dark);
+            background: linear-gradient(135deg, #f5ead8, #edf3e8);
+            border-radius: var(--radius);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ratio-number span:first-child {
+            color: rgba(58, 39, 32, 0.42);
+            font-size: 24px;
+        }
+
+        .ratio-number strong {
+            font-size: clamp(44px, 13vw, 62px);
+            line-height: 0.9;
+        }
+
+        .stage-header,
+        .detail-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .stage-header h2 {
+            margin: 0;
+            font-size: 18px;
+        }
+
+        .chip-btn {
+            min-height: 34px;
+            padding: 0 11px;
+            border-radius: var(--radius);
+            color: var(--coffee);
+            background: #f2e4d2;
+            font-size: 13px;
+            font-weight: 850;
+        }
+
+        .stage-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .stage-row {
+            gap: 8px;
+            padding: 10px;
+        }
+
+        .stage-index {
+            width: 28px;
+            height: 28px;
+            display: grid;
+            place-items: center;
+            flex: 0 0 auto;
+            border-radius: 999px;
+            color: var(--coffee);
+            background: #f2e4d2;
+            font-size: 12px;
+            font-weight: 900;
+        }
+
+        .stage-row input {
+            width: 74px;
+            text-align: center;
+        }
+
+        .stage-row select {
+            min-width: 0;
+        }
+
+        .stage-total {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            color: var(--muted);
+            font-size: 13px;
+            border-top: 1px solid var(--line);
+        }
+
+        .stage-total strong {
+            color: var(--ink);
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .detail-item {
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            background: #fbf7ef;
+        }
+
+        .detail-item span {
+            display: block;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .detail-item strong {
+            display: block;
+            margin-top: 5px;
+            overflow-wrap: anywhere;
+            font-size: 16px;
+        }
+
+        .note-box {
+            margin-top: 12px;
+            padding: 14px;
+            border-radius: var(--radius);
+            background: #fbf7ef;
+            color: var(--ink);
+            line-height: 1.65;
+            white-space: pre-wrap;
+        }
+
+        .mobile-nav {
+            position: absolute;
+            right: 14px;
+            bottom: 14px;
+            left: 14px;
+            display: grid;
+            grid-template-columns: 1fr 58px 1fr;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            border: 1px solid rgba(234, 223, 206, 0.92);
+            border-radius: 14px;
+            background: rgba(255, 253, 248, 0.88);
+            box-shadow: 0 16px 40px rgba(58, 39, 32, 0.14);
+            backdrop-filter: blur(20px);
+            z-index: 20;
+        }
+
+        .tab-btn {
+            height: 44px;
+            border-radius: var(--radius);
+            color: var(--quiet);
+            background: transparent;
+        }
+
+        .tab-btn.active {
+            color: var(--coffee);
+            background: #f2e4d2;
+        }
+
+        .create-btn {
+            width: 58px;
+            height: 58px;
+            margin-top: -24px;
+            color: #fffdf8;
+            background: var(--coffee-dark);
+            border: 5px solid rgba(255, 253, 248, 0.95);
+            border-radius: 999px;
+            box-shadow: 0 14px 32px rgba(58, 39, 32, 0.24);
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            padding: 20px;
+            background: rgba(33, 28, 23, 0.42);
+            backdrop-filter: blur(16px);
+            z-index: 50;
+        }
+
+        .modal {
+            width: min(420px, 100%);
+            padding: 18px;
+        }
+
+        .modal h2 {
+            margin: 0 0 6px;
+            font-size: 22px;
+        }
+
+        .modal p {
+            margin: 0 0 16px;
+            color: var(--muted);
+            line-height: 1.55;
+            font-size: 13px;
+        }
+
+        .form-stack {
+            display: grid;
+            gap: 14px;
+        }
+
+        .form-actions {
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .toast {
+            position: fixed;
+            right: 16px;
+            bottom: 18px;
+            max-width: min(360px, calc(100vw - 32px));
+            padding: 12px 14px;
+            border-radius: var(--radius);
+            color: #fffdf8;
+            background: var(--coffee-dark);
+            box-shadow: 0 18px 40px rgba(58, 39, 32, 0.25);
+            z-index: 80;
+            animation: toastIn 220ms ease both;
+        }
+
+        .spinner {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(139, 90, 60, 0.2);
+            border-top-color: var(--coffee);
+            border-radius: 999px;
+            animation: spin 800ms linear infinite;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        :focus-visible {
+            outline: 3px solid rgba(215, 166, 71, 0.52);
+            outline-offset: 3px;
+        }
+
+        @media (min-width: 700px) {
+            .app-shell {
+                padding: 24px;
+            }
+
+            .workspace {
+                min-height: calc(100dvh - 48px);
+            }
+
+            .scroll-pane {
+                height: calc(100dvh - 48px);
+                padding: 24px 24px 112px;
+            }
+
+            .field-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .hero-panel {
+                grid-template-columns: minmax(0, 1fr) 180px;
+                padding: 24px;
+            }
+
+            .hero-panel h2 {
+                font-size: 34px;
+            }
+
+            .brew-visual svg {
+                width: 142px;
+                height: 164px;
+            }
+        }
+
+        @media (min-width: 940px) {
+            .app-shell {
+                grid-template-columns: 280px minmax(0, 1fr);
+                align-items: stretch;
+            }
+
+            .side-rail {
+                display: flex;
+                min-height: calc(100dvh - 48px);
+                flex-direction: column;
+                justify-content: space-between;
+                padding: 22px;
+                color: #fffdf8;
+                border-radius: 18px;
+                background:
+                    linear-gradient(155deg, rgba(58, 39, 32, 0.96), rgba(86, 61, 43, 0.96) 52%, rgba(102, 122, 97, 0.94));
+                box-shadow: var(--shadow);
+                animation: fadeUp 420ms cubic-bezier(.22, .8, .34, 1) both;
+            }
+
+            .brand {
+                display: grid;
+                gap: 12px;
+            }
+
+            .brand-mark {
+                width: 46px;
+                height: 46px;
+                display: grid;
+                place-items: center;
+                border-radius: var(--radius);
+                color: var(--coffee-dark);
+                background: var(--gold);
+            }
+
+            .brand h2 {
+                margin: 0;
+                font-size: 30px;
+                line-height: 1.02;
+                letter-spacing: 0;
+            }
+
+            .brand p {
+                margin: 0;
+                color: rgba(255, 253, 248, 0.68);
+                line-height: 1.55;
+                font-size: 13px;
+            }
+
+            .side-stats {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                margin: 26px 0;
+            }
+
+            .side-stat {
+                padding: 12px;
+                border: 1px solid rgba(255, 253, 248, 0.16);
+                border-radius: var(--radius);
+                background: rgba(255, 253, 248, 0.08);
+            }
+
+            .side-stat strong {
+                display: block;
+                font-size: 26px;
+                line-height: 1;
+            }
+
+            .side-stat span {
+                display: block;
+                margin-top: 7px;
+                color: rgba(255, 253, 248, 0.62);
+                font-size: 12px;
+            }
+
+            .side-nav {
+                display: grid;
+                gap: 8px;
+            }
+
+            .side-nav .tab-btn {
+                justify-content: flex-start;
+                padding: 0 12px;
+                color: rgba(255, 253, 248, 0.68);
+            }
+
+            .side-nav .tab-btn.active,
+            .side-nav .tab-btn:hover {
+                color: #fffdf8;
+                background: rgba(255, 253, 248, 0.12);
+            }
+
+            .side-foot {
+                display: grid;
+                gap: 10px;
+            }
+
+            .mobile-nav {
+                display: none;
+            }
+
+            .scroll-pane {
+                padding-bottom: 28px;
+            }
+        }
+
+        @media (max-width: 430px) {
+            .field-row,
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .hero-panel {
+                grid-template-columns: 1fr;
+            }
+
+            .brew-visual {
+                min-height: 94px;
+                justify-items: start;
+            }
+
+            .brew-visual svg {
+                width: 96px;
+                height: 96px;
+            }
+
+            .stage-row {
+                grid-template-columns: 28px 76px minmax(0, 1fr) 36px;
+                display: grid;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes steam {
+            0% {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            35% {
+                opacity: .9;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-18px);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+    <script>
+        (() => {
+            const app = document.getElementById("app");
+            const STORAGE = {
+                beans: "coffee_vibe_beans",
+                brews: "coffee_vibe_brews",
+                apiKey: "gemini_api_key",
+                model: "gemini_model"
+            };
+
+            const icons = {
+                coffee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v3"/><path d="M10 2v3"/><path d="M14 2v3"/></svg>',
+                bean: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.2 3.1c4 1.5 6.5 5.2 5.9 8.8-.7 4.3-5.2 8.7-9.7 8.1-4.8-.6-7.2-6.6-5.6-10.7C6.2 5.4 10.4 1.7 14.2 3.1Z"/><path d="M9.7 19.8c.2-3.3 2.4-4.9 5-6.6 2.1-1.4 3.6-3.4 3.6-6"/></svg>',
+                plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+                settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.5A3.5 3.5 0 1 0 12 8a3.5 3.5 0 0 0 0 7.5Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1A2 2 0 1 1 4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1A2 2 0 1 1 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1A2 2 0 1 1 19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>',
+                camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/><circle cx="12" cy="13" r="3"/></svg>',
+                trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+                back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>',
+                spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 9.8 8.8 4 11l5.8 2.2L12 19l2.2-5.8L20 11l-5.8-2.2L12 3Z"/><path d="M19 17v4"/><path d="M17 19h4"/></svg>'
+            };
+
+            function defaultBeanDraft() {
+                return {
+                    name: "",
+                    origin: "",
+                    process: "",
+                    roastDate: "",
+                    openDate: todayISO(),
+                    notes: ""
+                };
+            }
+
+            function defaultBrewDraft(beanId = "") {
+                return {
+                    brewName: "我的手冲记录",
+                    beanId,
+                    dose: "15",
+                    water: "225",
+                    notes: ""
+                };
+            }
+
+            const state = {
+                view: "brews",
+                viewingId: null,
+                showSettings: false,
+                beanLoading: false,
+                aiLoading: false,
+                toast: "",
+                toastTimer: null,
+                stageDraft: defaultStages(),
+                beans: load(STORAGE.beans, []),
+                brews: load(STORAGE.brews, []),
+                apiKey: load(STORAGE.apiKey, ""),
+                model: load(STORAGE.model, "gemini-2.5-flash")
+            };
+            state.beanDraft = defaultBeanDraft();
+            state.brewDraft = defaultBrewDraft(state.beans[0]?.id || "");
+
+            function load(key, fallback) {
+                try {
+                    const item = localStorage.getItem(key);
+                    return item ? JSON.parse(item) : fallback;
+                } catch (error) {
+                    return fallback;
+                }
+            }
+
+            function persist(key, value) {
+                localStorage.setItem(key, JSON.stringify(value));
+            }
+
+            function defaultStages() {
+                return [
+                    { id: 1, amount: 30, type: "闷蒸" },
+                    { id: 2, amount: 120, type: "绕圈注水" },
+                    { id: 3, amount: 75, type: "中心注水" }
+                ];
+            }
+
+            function uid() {
+                return Date.now() + Math.floor(Math.random() * 1000);
+            }
+
+            function escapeHtml(value) {
+                return String(value ?? "")
+                    .replaceAll("&", "&amp;")
+                    .replaceAll("<", "&lt;")
+                    .replaceAll(">", "&gt;")
+                    .replaceAll('"', "&quot;")
+                    .replaceAll("'", "&#039;");
+            }
+
+            function formatDate(date = new Date()) {
+                return new Intl.DateTimeFormat("zh-CN", {
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit"
+                }).format(date);
+            }
+
+            function todayISO() {
+                return new Date().toISOString().slice(0, 10);
+            }
+
+            function beanById(id) {
+                return state.beans.find((bean) => String(bean.id) === String(id));
+            }
+
+            function brewById(id) {
+                return state.brews.find((brew) => String(brew.id) === String(id));
+            }
+
+            function getRecentBrew() {
+                return state.brews[state.brews.length - 1];
+            }
+
+            function getRatio(dose, water) {
+                const d = Number.parseFloat(dose);
+                const w = Number.parseFloat(water);
+                return d > 0 && w > 0 ? (w / d).toFixed(1) : "0.0";
+            }
+
+            function getStageTotal(stages) {
+                return stages.reduce((sum, stage) => sum + (Number.parseFloat(stage.amount) || 0), 0);
+            }
+
+            function currentSection() {
+                if (state.view.includes("bean")) return "beans";
+                return "brews";
+            }
+
+            function showToast(message) {
+                state.toast = message;
+                clearTimeout(state.toastTimer);
+                render();
+                state.toastTimer = setTimeout(() => {
+                    state.toast = "";
+                    render();
+                }, 2400);
+            }
+
+            function setView(view, options = {}) {
+                state.view = view;
+                state.viewingId = options.id ?? null;
+                state.showSettings = false;
+                if (view === "add_bean") {
+                    state.beanDraft = defaultBeanDraft();
+                }
+                if (view === "add_brew") {
+                    state.brewDraft = defaultBrewDraft(state.beans[0]?.id || "");
+                    state.stageDraft = defaultStages();
+                }
+                render();
+            }
+
+            function render() {
+                app.innerHTML = `
+                    <div class="app-shell">
+                        ${renderSideRail()}
+                        <main class="workspace" aria-live="polite">
+                            <div class="scroll-pane">
+                                ${renderContent()}
+                            </div>
+                            ${renderMobileNav()}
+                        </main>
+                    </div>
+                    ${state.showSettings ? renderSettingsModal() : ""}
+                    ${state.toast ? `<div class="toast" role="status">${escapeHtml(state.toast)}</div>` : ""}
+                `;
+            }
+
+            function renderSideRail() {
+                const section = currentSection();
+                return `
+                    <aside class="side-rail">
+                        <div>
+                            <div class="brand">
+                                <div class="brand-mark">${icons.coffee}</div>
+                                <div>
+                                    <p class="kicker" style="color: rgba(255,253,248,.72);">cb-brew</p>
+                                    <h2>咖啡风味记录</h2>
+                                </div>
+                                <p>豆仓 ${state.beans.length} 支，冲煮 ${state.brews.length} 次。最近一次粉水比：${escapeHtml(getRecentBrew()?.ratio || "-")}。</p>
+                            </div>
+                            <div class="side-stats">
+                                <div class="side-stat"><strong>${state.brews.length}</strong><span>冲煮</span></div>
+                                <div class="side-stat"><strong>${state.beans.length}</strong><span>豆子</span></div>
+                            </div>
+                            <nav class="side-nav" aria-label="主导航">
+                                <button class="tab-btn ${section === "brews" ? "active" : ""}" data-view="brews">${icons.coffee}<span>冲煮日记</span></button>
+                                <button class="tab-btn ${section === "beans" ? "active" : ""}" data-view="beans">${icons.bean}<span>我的豆仓</span></button>
+                            </nav>
+                        </div>
+                        <div class="side-foot">
+                            <button class="btn btn-primary" data-view="add_brew">${icons.plus}<span>新建冲煮</span></button>
+                            <button class="btn btn-secondary" data-action="open-settings">${icons.settings}<span>设置</span></button>
+                        </div>
+                    </aside>
+                `;
+            }
+
+            function renderMobileNav() {
+                const section = currentSection();
+                return `
+                    <nav class="mobile-nav" aria-label="主导航">
+                        <button class="tab-btn ${section === "brews" ? "active" : ""}" data-view="brews" aria-label="冲煮日记">${icons.coffee}</button>
+                        <button class="tab-btn create-btn" data-view="add_brew" aria-label="新增冲煮">${icons.plus}</button>
+                        <button class="tab-btn ${section === "beans" ? "active" : ""}" data-view="beans" aria-label="我的豆仓">${icons.bean}</button>
+                    </nav>
+                `;
+            }
+
+            function renderContent() {
+                switch (state.view) {
+                    case "beans":
+                        return renderBeans();
+                    case "add_bean":
+                        return renderBeanForm();
+                    case "add_brew":
+                        return renderBrewForm();
+                    case "bean_detail":
+                        return renderBeanDetail();
+                    case "brew_detail":
+                        return renderBrewDetail();
+                    default:
+                        return renderBrews();
+                }
+            }
+
+            function renderHero() {
+                const recent = getRecentBrew();
+                const recentBean = recent ? beanById(recent.beanId) : null;
+                const subtitle = recent
+                    ? `最近一杯：${escapeHtml(recent.brewName)}，${escapeHtml(recentBean?.name || "豆子已删除")}。`
+                    : "从第一杯开始，把粉水比、注水阶段和风味感受留在同一个地方。";
+
+                return `
+                    <section class="surface hero-panel view-enter">
+                        <div>
+                            <p class="kicker" style="color: rgba(255,253,248,.74);">Daily Brew</p>
+                            <h2>冲煮日记</h2>
+                            <p>${subtitle}</p>
+                            <div class="hero-stats">
+                                <div class="stat-chip"><strong>${state.brews.length}</strong><span>杯记录</span></div>
+                                <div class="stat-chip"><strong>${state.beans.length}</strong><span>支豆子</span></div>
+                                <div class="stat-chip"><strong>${escapeHtml(recent?.ratio || "-")}</strong><span>最近粉水比</span></div>
+                            </div>
+                        </div>
+                        <div class="brew-visual" aria-hidden="true">
+                            <svg viewBox="0 0 150 170" role="img">
+                                <path class="steam-line" d="M57 42c-10-14 9-19 0-33" stroke="#f6e9d7" stroke-width="5" fill="none" stroke-linecap="round"/>
+                                <path class="steam-line" d="M76 41c-9-13 11-20 1-34" stroke="#f6e9d7" stroke-width="5" fill="none" stroke-linecap="round"/>
+                                <path class="steam-line" d="M95 42c-9-13 10-18 1-31" stroke="#f6e9d7" stroke-width="5" fill="none" stroke-linecap="round"/>
+                                <path d="M36 66h78l-10 49a30 30 0 0 1-29 24 30 30 0 0 1-29-24L36 66Z" fill="#f2e4d2"/>
+                                <path d="M47 78h56l-8 35a21 21 0 0 1-40 0l-8-35Z" fill="#8b5a3c"/>
+                                <path d="M115 80h8c13 0 20 9 17 21-3 11-12 18-29 18" stroke="#f2e4d2" stroke-width="8" fill="none" stroke-linecap="round"/>
+                                <path d="M31 145h91" stroke="#d7a647" stroke-width="8" stroke-linecap="round"/>
+                            </svg>
+                        </div>
+                    </section>
+                `;
+            }
+
+            function renderBrews() {
+                return `
+                    <div class="view-enter">
+                        <div class="topbar">
+                            <div>
+                                <h1>冲煮日记</h1>
+                            </div>
+                            <button class="icon-btn" data-action="open-settings" aria-label="设置">${icons.settings}</button>
+                        </div>
+                        ${renderHero()}
+                        <div class="list-title" style="justify-content: space-between; margin-top: 18px;">
+                            <h2 style="margin:0;font-size:18px;">最近记录</h2>
+                            <button class="chip-btn" data-view="add_brew">${icons.plus}<span>新增</span></button>
+                        </div>
+                        ${
+                            state.brews.length
+                                ? `<div class="card-list">${state.brews.slice().reverse().map(renderBrewCard).join("")}</div>`
+                                : renderEmpty("coffee", "还没有冲煮记录", "记录第一杯", "add_brew")
+                        }
+                    </div>
+                `;
+            }
+
+            function renderBrewCard(brew) {
+                const bean = beanById(brew.beanId);
+                return `
+                    <article class="surface brew-card interactive" data-action="view-brew" data-id="${escapeHtml(brew.id)}" tabindex="0" role="button" aria-label="查看冲煮记录 ${escapeHtml(brew.brewName)}">
+                        <div class="card-head">
+                            <div>
+                                <h3 class="card-title">${escapeHtml(brew.brewName || "未命名冲煮")}</h3>
+                                <p class="card-meta">${escapeHtml(brew.date || "")} · ${escapeHtml(bean?.name || "豆子已删除")}</p>
+                            </div>
+                            <div class="row" style="gap:8px; align-items:flex-start;">
+                                <span class="ratio-badge">1:${escapeHtml(brew.ratio || "-")}</span>
+                                <button class="list-action" data-action="delete-brew" data-id="${escapeHtml(brew.id)}" aria-label="删除冲煮记录">${icons.trash}</button>
+                            </div>
+                        </div>
+                        ${brew.notes ? `<p class="note-preview">${escapeHtml(brew.notes)}</p>` : ""}
+                    </article>
+                `;
+            }
+
+            function renderBeans() {
+                return `
+                    <div class="view-enter">
+                        <div class="topbar">
+                            <div>
+                                <p class="kicker">Bean Library</p>
+                                <h1>我的豆仓</h1>
+                            </div>
+                            <button class="icon-btn" data-view="add_bean" aria-label="新增豆子">${icons.plus}</button>
+                        </div>
+                        ${
+                            state.beans.length
+                                ? `<div class="card-list">${state.beans.map(renderBeanCard).join("")}</div>`
+                                : renderEmpty("bean", "豆仓还是空的", "添加豆子", "add_bean")
+                        }
+                    </div>
+                `;
+            }
+
+            function renderBeanCard(bean) {
+                const meta = [bean.origin, bean.process].filter(Boolean).join(" · ") || "未填写产区与处理法";
+                return `
+                    <article class="surface bean-card interactive" data-action="view-bean" data-id="${escapeHtml(bean.id)}" tabindex="0" role="button" aria-label="查看豆子 ${escapeHtml(bean.name)}">
+                        <div class="bean-mark" aria-hidden="true"></div>
+                        <div>
+                            <h3 class="card-title">${escapeHtml(bean.name || "未命名豆子")}</h3>
+                            <p class="card-meta">${escapeHtml(meta)}</p>
+                            ${bean.notes ? `<p class="note-preview" style="margin-top:8px;">${escapeHtml(bean.notes)}</p>` : ""}
+                        </div>
+                        <button class="list-action" data-action="delete-bean" data-id="${escapeHtml(bean.id)}" aria-label="删除豆子">${icons.trash}</button>
+                    </article>
+                `;
+            }
+
+            function renderEmpty(icon, title, buttonText, view) {
+                return `
+                    <section class="empty-state">
+                        <div class="empty-mark">${icons[icon]}</div>
+                        <strong>${escapeHtml(title)}</strong>
+                        <button class="btn btn-secondary" data-view="${escapeHtml(view)}">${escapeHtml(buttonText)}</button>
+                    </section>
+                `;
+            }
+
+            function renderBeanForm() {
+                return `
+                    <div class="view-enter">
+                        ${renderBackTitle("添加豆子", "beans")}
+                        <form id="bean-form" class="form-stack">
+                            <input id="bean-photo" type="file" accept="image/*">
+                            <button class="upload-zone" type="button" data-action="pick-bean-photo" ${state.beanLoading ? "disabled" : ""}>
+                                ${state.beanLoading ? '<span class="spinner" aria-hidden="true"></span>' : icons.camera}
+                                <strong>${state.beanLoading ? "正在读取包装" : "识别包装信息"}</strong>
+                                <span>演示模式会填入一组示例字段</span>
+                            </button>
+                            <section class="surface panel form-stack">
+                                <div class="field-grid">
+                                    ${field("bean-name", "name", "名称", "例如：耶加雪菲 水洗", "text", true, state.beanDraft.name)}
+                                    ${field("bean-origin", "origin", "产区", "例如：埃塞俄比亚", "text", false, state.beanDraft.origin)}
+                                    ${field("bean-process", "process", "处理法", "水洗 / 日晒 / 蜜处理", "text", false, state.beanDraft.process)}
+                                    ${field("bean-roast", "roastDate", "烘焙日期", "", "date", false, state.beanDraft.roastDate)}
+                                    ${field("bean-open", "openDate", "开封日期", "", "date", false, state.beanDraft.openDate)}
+                                </div>
+                                <div class="field">
+                                    <label for="bean-notes">风味描述</label>
+                                    <textarea id="bean-notes" name="notes" placeholder="茉莉、柑橘、蜂蜜、红茶感...">${escapeHtml(state.beanDraft.notes)}</textarea>
+                                </div>
+                            </section>
+                            <button class="btn btn-primary" type="submit">${icons.bean}<span>保存至豆仓</span></button>
+                        </form>
+                    </div>
+                `;
+            }
+
+            function renderBrewForm() {
+                if (!state.beans.length) {
+                    return `
+                        <div class="view-enter">
+                            ${renderBackTitle("记录冲煮", "brews")}
+                            ${renderEmpty("bean", "先添加一支豆子", "去豆仓添加", "add_bean")}
+                        </div>
+                    `;
+                }
+
+                const total = getStageTotal(state.stageDraft);
+                return `
+                    <div class="view-enter">
+                        ${renderBackTitle("记录冲煮", "brews")}
+                        <form id="brew-form" class="form-stack">
+                            <section class="surface panel form-stack">
+                                <div class="field-grid">
+                                    ${field("brew-name", "brewName", "记录名称", "例如：早晨 V60", "text", true, state.brewDraft.brewName)}
+                                    <div class="field">
+                                        <label for="brew-bean">选用豆子</label>
+                                        <select id="brew-bean" name="beanId" required>
+                                            ${state.beans.map((bean) => `<option value="${escapeHtml(bean.id)}" ${String(state.brewDraft.beanId || state.beans[0]?.id) === String(bean.id) ? "selected" : ""}>${escapeHtml(bean.name || "未命名豆子")}</option>`).join("")}
+                                        </select>
+                                    </div>
+                                </div>
+                            </section>
+                            <section class="surface panel ratio-panel">
+                                <p class="kicker" style="margin:0;">Brewing Ratio</p>
+                                <div class="ratio-number" aria-live="polite"><span>1 :</span><strong id="ratio-value">${escapeHtml(getRatio(state.brewDraft.dose, state.brewDraft.water))}</strong></div>
+                                <div class="field-row">
+                                    ${field("brew-dose", "dose", "粉量 (g)", "", "number", true, state.brewDraft.dose)}
+                                    ${field("brew-water", "water", "水量 (ml)", "", "number", true, state.brewDraft.water)}
+                                </div>
+                            </section>
+                            <div class="stage-header">
+                                <h2>注水阶段</h2>
+                                <button class="chip-btn" type="button" data-action="add-stage">${icons.plus}<span>增加阶段</span></button>
+                            </div>
+                            <section class="surface stage-list" id="stage-list">
+                                ${state.stageDraft.map(renderStageRow).join("")}
+                                <div class="stage-total">
+                                    <span>阶段合计</span>
+                                    <strong id="stage-total">${total} ml</strong>
+                                </div>
+                            </section>
+                            <section class="surface panel form-stack">
+                                <div class="split" style="justify-content: space-between; gap:10px;">
+                                    <label class="section-label" for="brew-notes">风味体验</label>
+                                    <button class="chip-btn" type="button" data-action="ai-guide" ${state.aiLoading ? "disabled" : ""}>
+                                        ${state.aiLoading ? '<span class="spinner" aria-hidden="true"></span>' : icons.spark}
+                                        <span>生成建议</span>
+                                    </button>
+                                </div>
+                                <textarea id="brew-notes" name="notes" placeholder="记录酸甜、醇厚度、尾韵、下次调整...">${escapeHtml(state.brewDraft.notes)}</textarea>
+                            </section>
+                            <button class="btn btn-primary" type="submit">${icons.coffee}<span>保存日记</span></button>
+                        </form>
+                    </div>
+                `;
+            }
+
+            function renderStageRow(stage, index) {
+                return `
+                    <div class="stage-row" data-stage-id="${escapeHtml(stage.id)}">
+                        <span class="stage-index">${index + 1}</span>
+                        <input type="number" min="0" inputmode="decimal" value="${escapeHtml(stage.amount)}" aria-label="第 ${index + 1} 阶段水量">
+                        <select aria-label="第 ${index + 1} 阶段方式">
+                            ${["闷蒸", "中心注水", "绕圈注水", "分段快冲"].map((type) => `<option value="${type}" ${stage.type === type ? "selected" : ""}>${type}</option>`).join("")}
+                        </select>
+                        <button class="list-action" type="button" data-action="remove-stage" data-id="${escapeHtml(stage.id)}" aria-label="删除第 ${index + 1} 阶段" ${state.stageDraft.length <= 1 ? "disabled" : ""}>${icons.trash}</button>
+                    </div>
+                `;
+            }
+
+            function renderBackTitle(title, backView) {
+                return `
+                    <div class="detail-title">
+                        <button class="icon-btn" data-view="${escapeHtml(backView)}" aria-label="返回">${icons.back}</button>
+                        <h1 style="flex:1;">${escapeHtml(title)}</h1>
+                    </div>
+                `;
+            }
+
+            function field(id, name, label, placeholder, type = "text", required = false, value = "") {
+                return `
+                    <div class="field">
+                        <label for="${id}">${escapeHtml(label)}</label>
+                        <input id="${id}" name="${escapeHtml(name)}" type="${type}" value="${escapeHtml(value)}" placeholder="${escapeHtml(placeholder)}" ${required ? "required" : ""}>
+                    </div>
+                `;
+            }
+
+            function renderBeanDetail() {
+                const bean = beanById(state.viewingId);
+                if (!bean) return missingView("beans", "这支豆子不存在");
+                return `
+                    <div class="view-enter">
+                        ${renderBackTitle("豆子档案", "beans")}
+                        <section class="surface panel form-stack">
+                            <div>
+                                <p class="kicker">Name</p>
+                                <h2 style="margin:0;font-size:28px;line-height:1.1;">${escapeHtml(bean.name || "未命名豆子")}</h2>
+                            </div>
+                            <div class="detail-grid">
+                                ${detailItem("产区", bean.origin || "-")}
+                                ${detailItem("处理法", bean.process || "-")}
+                                ${detailItem("烘焙日期", bean.roastDate || "-")}
+                                ${detailItem("开封日期", bean.openDate || "-")}
+                            </div>
+                            <div>
+                                <span class="section-label">风味描述</span>
+                                <div class="note-box">${escapeHtml(bean.notes || "暂无描述")}</div>
+                            </div>
+                        </section>
+                    </div>
+                `;
+            }
+
+            function renderBrewDetail() {
+                const brew = brewById(state.viewingId);
+                if (!brew) return missingView("brews", "这条记录不存在");
+                const bean = beanById(brew.beanId);
+                return `
+                    <div class="view-enter">
+                        ${renderBackTitle("冲煮记录", "brews")}
+                        <section class="surface panel form-stack">
+                            <div class="card-head">
+                                <div>
+                                    <p class="kicker">Brew</p>
+                                    <h2 style="margin:0;font-size:28px;line-height:1.1;">${escapeHtml(brew.brewName || "未命名冲煮")}</h2>
+                                    <p class="card-meta">${escapeHtml(brew.date || "")}</p>
+                                </div>
+                                <span class="ratio-badge">1:${escapeHtml(brew.ratio || "-")}</span>
+                            </div>
+                            <div class="tag">${icons.bean}<span>${escapeHtml(bean?.name || "豆子已删除")}</span></div>
+                            <div class="detail-grid">
+                                ${detailItem("粉量", `${brew.dose || "-"} g`)}
+                                ${detailItem("水量", `${brew.water || "-"} ml`)}
+                            </div>
+                            <div>
+                                <span class="section-label">注水阶段</span>
+                                <div class="stage-list" style="margin-top:8px;">
+                                    ${(brew.stages || []).map((stage, index) => `
+                                        <div class="stage-row surface" style="box-shadow:none;">
+                                            <span class="stage-index">${index + 1}</span>
+                                            <strong style="flex:1;">${escapeHtml(stage.type || "-")}</strong>
+                                            <span class="muted">${escapeHtml(stage.amount || 0)} ml</span>
+                                        </div>
+                                    `).join("") || `<div class="note-box">暂无阶段记录</div>`}
+                                </div>
+                            </div>
+                            ${brew.notes ? `
+                                <div>
+                                    <span class="section-label">风味与体验</span>
+                                    <div class="note-box">${escapeHtml(brew.notes)}</div>
+                                </div>
+                            ` : ""}
+                        </section>
+                    </div>
+                `;
+            }
+
+            function detailItem(label, value) {
+                return `<div class="detail-item"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
+            }
+
+            function missingView(backView, message) {
+                return `
+                    <div class="view-enter">
+                        ${renderBackTitle("没有找到", backView)}
+                        ${renderEmpty("coffee", message, "返回", backView)}
+                    </div>
+                `;
+            }
+
+            function renderSettingsModal() {
+                return `
+                    <div class="modal-backdrop" data-action="close-settings">
+                        <section class="surface modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+                            <h2 id="settings-title">设置</h2>
+                            <p>AI 相关能力当前为本地演示模式，API Key 只会保存在这台设备的浏览器中。</p>
+                            <form id="settings-form" class="form-stack">
+                                ${field("api-key", "apiKey", "API Key", "可选", "password", false, state.apiKey)}
+                                <div class="field">
+                                    <label for="model">模型</label>
+                                    <select id="model" name="model">
+                                        ${["gemini-2.5-flash", "gemini-1.5-flash", "gemini-1.5-pro"].map((model) => `<option value="${model}" ${state.model === model ? "selected" : ""}>${model}</option>`).join("")}
+                                    </select>
+                                </div>
+                                <div class="form-actions">
+                                    <button class="btn btn-secondary" type="button" data-action="close-settings">取消</button>
+                                    <button class="btn btn-primary" type="submit">保存</button>
+                                </div>
+                            </form>
+                        </section>
+                    </div>
+                `;
+            }
+
+            function syncStagesFromDom() {
+                const rows = [...app.querySelectorAll(".stage-row[data-stage-id]")];
+                if (!rows.length) return;
+                state.stageDraft = rows.map((row) => ({
+                    id: Number(row.dataset.stageId),
+                    amount: row.querySelector("input")?.value || 0,
+                    type: row.querySelector("select")?.value || "绕圈注水"
+                }));
+            }
+
+            function syncBeanDraftFromDom() {
+                const form = app.querySelector("#bean-form");
+                if (!form) return;
+                const data = Object.fromEntries(new FormData(form));
+                state.beanDraft = {
+                    name: data.name || "",
+                    origin: data.origin || "",
+                    process: data.process || "",
+                    roastDate: data.roastDate || "",
+                    openDate: data.openDate || "",
+                    notes: data.notes || ""
+                };
+            }
+
+            function syncBrewDraftFromDom() {
+                const form = app.querySelector("#brew-form");
+                if (!form) return;
+                const data = Object.fromEntries(new FormData(form));
+                state.brewDraft = {
+                    brewName: data.brewName || "",
+                    beanId: data.beanId || "",
+                    dose: data.dose || "",
+                    water: data.water || "",
+                    notes: data.notes || ""
+                };
+            }
+
+            function updateRatio() {
+                const dose = app.querySelector("#brew-dose")?.value;
+                const water = app.querySelector("#brew-water")?.value;
+                const ratio = app.querySelector("#ratio-value");
+                if (ratio) ratio.textContent = getRatio(dose, water);
+            }
+
+            function updateStageTotal() {
+                syncStagesFromDom();
+                const total = app.querySelector("#stage-total");
+                if (total) total.textContent = `${getStageTotal(state.stageDraft)} ml`;
+            }
+
+            function saveBean(event) {
+                event.preventDefault();
+                const data = Object.fromEntries(new FormData(event.currentTarget));
+                if (!data.name?.trim()) {
+                    showToast("请填写豆子名称");
+                    return;
+                }
+                const bean = {
+                    id: uid(),
+                    name: data.name.trim(),
+                    origin: data.origin?.trim() || "",
+                    process: data.process?.trim() || "",
+                    roastDate: data.roastDate || "",
+                    openDate: data.openDate || "",
+                    notes: data.notes?.trim() || ""
+                };
+                    state.beans = [...state.beans, bean];
+                    persist(STORAGE.beans, state.beans);
+                    state.beanDraft = defaultBeanDraft();
+                    showToast("豆子已保存");
+                    setView("beans");
+                }
+
+            function saveBrew(event) {
+                event.preventDefault();
+                syncStagesFromDom();
+                const data = Object.fromEntries(new FormData(event.currentTarget));
+                const dose = Number.parseFloat(data.dose);
+                const water = Number.parseFloat(data.water);
+                if (!data.beanId || !beanById(data.beanId)) {
+                    showToast("请先选择豆子");
+                    return;
+                }
+                if (!data.brewName?.trim()) {
+                    showToast("请填写记录名称");
+                    return;
+                }
+                if (!(dose > 0) || !(water > 0)) {
+                    showToast("粉量和水量需要大于 0");
+                    return;
+                }
+                const brew = {
+                    id: uid(),
+                    brewName: data.brewName.trim(),
+                    beanId: data.beanId,
+                    dose: data.dose,
+                    water: data.water,
+                    notes: data.notes?.trim() || "",
+                    stages: state.stageDraft.map((stage) => ({
+                        id: stage.id,
+                        amount: Number.parseFloat(stage.amount) || 0,
+                        type: stage.type
+                    })),
+                    date: formatDate(),
+                    ratio: getRatio(data.dose, data.water)
+                };
+                state.brews = [...state.brews, brew];
+                persist(STORAGE.brews, state.brews);
+                state.brewDraft = defaultBrewDraft(state.beans[0]?.id || "");
+                state.stageDraft = defaultStages();
+                showToast("冲煮日记已保存");
+                setView("brews");
+            }
+
+            function saveSettings(event) {
+                event.preventDefault();
+                const data = Object.fromEntries(new FormData(event.currentTarget));
+                state.apiKey = data.apiKey || "";
+                state.model = data.model || "gemini-2.5-flash";
+                persist(STORAGE.apiKey, state.apiKey);
+                persist(STORAGE.model, state.model);
+                state.showSettings = false;
+                showToast("设置已保存");
+            }
+
+            function fillBeanDemo() {
+                syncBeanDraftFromDom();
+                state.beanLoading = true;
+                render();
+                setTimeout(() => {
+                    state.beanLoading = false;
+                    state.beanDraft = {
+                        ...state.beanDraft,
+                        name: "耶加雪菲 水洗",
+                        origin: "埃塞俄比亚",
+                        process: "水洗",
+                        roastDate: todayISO(),
+                        notes: "茉莉花、柑橘、蜂蜜，尾段有轻微红茶感。"
+                    };
+                    showToast("已填入演示识别结果");
+                    render();
+                }, 850);
+            }
+
+            function generateGuide() {
+                const form = app.querySelector("#brew-form");
+                if (!form) return;
+                syncBrewDraftFromDom();
+                syncStagesFromDom();
+                const data = Object.fromEntries(new FormData(form));
+                const bean = beanById(data.beanId);
+                if (!bean) {
+                    showToast("请先选择豆子");
+                    return;
+                }
+                state.aiLoading = true;
+                render();
+                setTimeout(() => {
+                    state.aiLoading = false;
+                    const total = getStageTotal(state.stageDraft);
+                    state.brewDraft.notes = `建议观察 ${bean.name} 在 1:${getRatio(data.dose, data.water)} 的表现。当前阶段合计 ${total} ml，可优先记录酸甜平衡、尾段涩感和香气停留时间；若尾段偏涩，下次可略微调粗研磨或减少最后一段水量。`;
+                    showToast("已生成演示建议");
+                    render();
+                }, 850);
+            }
+
+            function deleteBean(id) {
+                if (!window.confirm("确定要删除这支咖啡豆吗？已有冲煮记录会保留。")) return;
+                state.beans = state.beans.filter((bean) => String(bean.id) !== String(id));
+                persist(STORAGE.beans, state.beans);
+                if (state.view === "bean_detail") setView("beans");
+                showToast("豆子已删除");
+                render();
+            }
+
+            function deleteBrew(id) {
+                if (!window.confirm("确定要删除这条冲煮记录吗？")) return;
+                state.brews = state.brews.filter((brew) => String(brew.id) !== String(id));
+                persist(STORAGE.brews, state.brews);
+                if (state.view === "brew_detail") setView("brews");
+                showToast("记录已删除");
+                render();
+            }
+
+            app.addEventListener("click", (event) => {
+                const actionTarget = event.target.closest("[data-action]");
+                const viewTarget = event.target.closest("[data-view]");
+
+                if (actionTarget) {
+                    const action = actionTarget.dataset.action;
+                    const id = actionTarget.dataset.id;
+                    if (action === "view-brew") setView("brew_detail", { id });
+                    if (action === "view-bean") setView("bean_detail", { id });
+                    if (action === "delete-brew") {
+                        event.stopPropagation();
+                        deleteBrew(id);
+                    }
+                    if (action === "delete-bean") {
+                        event.stopPropagation();
+                        deleteBean(id);
+                    }
+                    if (action === "open-settings") {
+                        state.showSettings = true;
+                        render();
+                    }
+                    if (action === "close-settings") {
+                        if (event.target === actionTarget || actionTarget.tagName === "BUTTON") {
+                            state.showSettings = false;
+                            render();
+                        }
+                    }
+                    if (action === "pick-bean-photo") {
+                        app.querySelector("#bean-photo")?.click();
+                    }
+                    if (action === "add-stage") {
+                        syncBrewDraftFromDom();
+                        syncStagesFromDom();
+                        state.stageDraft = [...state.stageDraft, { id: uid(), amount: 0, type: "绕圈注水" }];
+                        render();
+                    }
+                    if (action === "remove-stage") {
+                        syncBrewDraftFromDom();
+                        syncStagesFromDom();
+                        state.stageDraft = state.stageDraft.filter((stage) => String(stage.id) !== String(id));
+                        render();
+                    }
+                    if (action === "ai-guide") {
+                        generateGuide();
+                    }
+                }
+
+                if (viewTarget && !actionTarget) {
+                    setView(viewTarget.dataset.view);
+                }
+            });
+
+            app.addEventListener("keydown", (event) => {
+                const card = event.target.closest('[role="button"][data-action]');
+                if (!card || (event.key !== "Enter" && event.key !== " ")) return;
+                event.preventDefault();
+                card.click();
+            });
+
+            app.addEventListener("submit", (event) => {
+                if (event.target.id === "bean-form") saveBean(event);
+                if (event.target.id === "brew-form") saveBrew(event);
+                if (event.target.id === "settings-form") saveSettings(event);
+            });
+
+            app.addEventListener("input", (event) => {
+                if (event.target.id === "brew-dose" || event.target.id === "brew-water") updateRatio();
+                if (event.target.closest(".stage-row")) updateStageTotal();
+                if (event.target.closest("#bean-form")) syncBeanDraftFromDom();
+                if (event.target.closest("#brew-form")) syncBrewDraftFromDom();
+            });
+
+            app.addEventListener("change", (event) => {
+                if (event.target.id === "bean-photo" && event.target.files?.[0]) fillBeanDemo();
+                if (event.target.closest(".stage-row")) updateStageTotal();
+                if (event.target.closest("#bean-form")) syncBeanDraftFromDom();
+                if (event.target.closest("#brew-form")) syncBrewDraftFromDom();
+            });
+
+            render();
+        })();
+    </script>
+</body>
+</html>
